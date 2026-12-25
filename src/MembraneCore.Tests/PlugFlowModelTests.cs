@@ -93,6 +93,40 @@ namespace MembraneCore.Tests
             Assert.True(r.RetentateComposition[0] < feed[0], "fast gas depleted in retentate");
         }
 
+        // Stage cut and compositions are intensive: they depend on area and feed flow only through A/F.
+        [Theory]
+        [InlineData(FlowPattern.CrossFlow, 0.1)]
+        [InlineData(FlowPattern.CrossFlow, 138.0)]
+        [InlineData(FlowPattern.CoCurrent, 0.1)]
+        [InlineData(FlowPattern.CoCurrent, 138.0)]
+        [InlineData(FlowPattern.CounterCurrent, 0.1)]
+        [InlineData(FlowPattern.CounterCurrent, 138.0)]
+        public void SolveByArea_DependsOnlyOnAreaPerFeedFlow(FlowPattern pattern, double feedFlow)
+        {
+            var feed = new[] { 0.10, 0.90 };
+            var S = new[] { 3.0e-8, 1.5e-9 };
+            const double Pr = 60e5, Pp = 2e5, areaPerFeed = 14.0;
+            var unit = PlugFlowModel.SolveByArea(feed, 1.0, S, Pr, Pp, pattern, areaPerFeed);
+            var scaled = PlugFlowModel.SolveByArea(feed, feedFlow, S, Pr, Pp, pattern, areaPerFeed * feedFlow);
+            Close(unit.StageCut, scaled.StageCut, 1e-9, "stage cut");
+            Close(unit.PermeateComposition[0], scaled.PermeateComposition[0], 1e-9, "permeate CO2");
+            Close(unit.PermeateMolarFlow, scaled.PermeateMolarFlow / feedFlow, 1e-9, "permeate flow per feed");
+        }
+
+        // As the area tends to zero the total permeate flow must equal area x the inlet flux, in mol/s.
+        [Fact]
+        public void CoCurrent_SmallArea_PermeateFlowEqualsInletFluxTimesArea()
+        {
+            var feed = new[] { 0.10, 0.90 };
+            var S = new[] { 3.0e-8, 1.5e-9 };
+            const double Pr = 60e5, Pp = 2e5, F = 138.0, A = 0.1;
+            var y = MembraneCore.Solvers.LocalPermeateSolver.Solve(feed, S, Pp / Pr);
+            double expected = 0.0;
+            for (int i = 0; i < feed.Length; i++) expected += A * S[i] * (Pr * feed[i] - Pp * y[i]);
+            var r = PlugFlowModel.SolveByArea(feed, F, S, Pr, Pp, FlowPattern.CoCurrent, A);
+            Close(1.0, r.PermeateMolarFlow / expected, 1e-3, "permeate flow / (inlet flux x area)");
+        }
+
         [Fact]
         public void CellCount_Converged()
         {

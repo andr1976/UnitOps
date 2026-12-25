@@ -184,7 +184,7 @@ namespace MembraneCore.Models
             // Recompose per-unit-feed retentate for the shared assembler.
             var rPerFeed = new double[nc];
             for (int i = 0; i < nc; i++) rPerFeed[i] = R[i] / feedMolarFlow;
-            var result = Assemble(z, rPerFeed, stageCut, steps);
+            var result = Assemble(z, rPerFeed, stageCut, steps, feedMolarFlow);
             result.Profile = profile;
             return result;
         }
@@ -248,7 +248,7 @@ namespace MembraneCore.Models
         }
 
         // Build the result from the feed (z, Σ=1) and the final per-unit-feed retentate flows r.
-        private static MembraneResult Assemble(double[] z, double[] r, double stageCut, int steps)
+        private static MembraneResult Assemble(double[] z, double[] r, double stageCut, int steps, double feedFlow = 1.0)
         {
             int nc = z.Length;
 
@@ -276,7 +276,7 @@ namespace MembraneCore.Models
                 if (res > mbres) mbres = res;
             }
 
-            return new MembraneResult(xret, yperm, ptot, recovery, rtot, ptot, steps, mbres);
+            return new MembraneResult(xret, yperm, ptot, recovery, rtot * feedFlow, ptot * feedFlow, steps, mbres);
         }
     }
 }

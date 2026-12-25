@@ -151,6 +151,44 @@ namespace Membrane.CapeOpen.Tests
             Assert.Equal(target, check.StageCut, 3);
         }
 
+        /// <summary>Runs the unit in design mode (target stage cut) and returns the computed area and permeate flow.</summary>
+        private static (double area, double permeateFlow) DesignArea(string flowPattern, double feedFlow, double stageCut)
+        {
+            var permeate = new MockMaterialObject(Ids);
+            var unit = new MembraneUnitOperation();
+            unit.Initialize();
+            var ports = (ICapeCollection)unit.ports;
+            ((ICapeUnitPort)ports.Item("Feed")).Connect(MockMaterialObject.Feed(Ids, Tk, Pr, feedFlow, Feed));
+            ((ICapeUnitPort)ports.Item("Retentate")).Connect(new MockMaterialObject(Ids));
+            ((ICapeUnitPort)ports.Item("Permeate")).Connect(permeate);
+            Param(unit.parameters, "PermeatePressure").value = Pp;
+            Param(unit.parameters, "FlowPattern").value = flowPattern;
+            Param(unit.parameters, "SpecMode").value = "StageCut";
+            string msg = "";
+            unit.Validate(ref msg);   // creates the permeance parameters
+            Param(unit.parameters, "Permeance_ammonia").value = Perm[0];
+            Param(unit.parameters, "Permeance_hydrogen").value = Perm[1];
+            Param(unit.parameters, "Permeance_nitrogen").value = Perm[2];
+            Param(unit.parameters, "StageCut").value = stageCut;
+            Assert.True(unit.Validate(ref msg), msg);
+            unit.Calculate();
+            return (Convert.ToDouble(Param(unit.parameters, "MembraneArea").value), permeate.Get("totalflow")[0]);
+        }
+
+        // For a fixed stage cut the required area is proportional to the feed flow, whatever the flow pattern.
+        [Theory]
+        [InlineData("CrossFlow")]
+        [InlineData("CoCurrent")]
+        [InlineData("CounterCurrent")]
+        public void DesignMode_RequiredArea_IsProportionalToFeedFlow(string flowPattern)
+        {
+            const double target = 0.35, flow = 50.0;
+            var unitFeed = DesignArea(flowPattern, 1.0, target);
+            var largeFeed = DesignArea(flowPattern, flow, target);
+            Assert.InRange(largeFeed.area / (flow * unitFeed.area), 0.9999, 1.0001);
+            Assert.InRange(largeFeed.permeateFlow / (flow * target), 0.9999, 1.0001);
+        }
+
         [Fact]
         public void EnergyMode_Adiabatic_CoolsPermeateByJouleThomson_RetentateStaysAtFeed()
         {

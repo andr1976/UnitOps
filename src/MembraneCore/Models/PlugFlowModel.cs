@@ -64,14 +64,14 @@ namespace MembraneCore.Models
             if (permeatePressure >= retentatePressure)
                 throw new InvalidOperationException("Permeate pressure must be below retentate pressure (γ < 1).");
             if (area <= 0.0) throw new ArgumentOutOfRangeException(nameof(area));
-            // Loading Λ = (max permeance)·P_r·area. SolveCore scales per-cell flux by permeanceSI directly.
+            // Loading Λ = (max permeance)·P_r·area / feed flow: dimensionless, because SolveCore marches flows per unit feed.
             double sm = 0.0; foreach (var s in permeanceSI) if (s > sm) sm = s;
-            double lambda = sm * retentatePressure * area;
+            double lambda = sm * retentatePressure * area / feedMolarFlow;
             return SolveCore(feed, permeanceSI, retentatePressure, permeatePressure, pattern, lambda, feedMolarFlow, cells, profilePoints, a, b);
         }
 
         /// <summary>
-        /// Core finite-volume solve. <paramref name="lambda"/> = S_m·P_r·Area is the dimensionless loading;
+        /// Core finite-volume solve. <paramref name="lambda"/> = S_m·P_r·Area/F is the dimensionless loading;
         /// per-cell membrane "conductance" is (S_i/S_m)·(lambda/N)·(feed/P_r-scaling handled via pressures).
         /// </summary>
         private static MembraneResult SolveCore(double[] feed, double[] permeance, double pr, double pp,
@@ -96,7 +96,7 @@ namespace MembraneCore.Models
                 case FlowPattern.CounterCurrent: return CounterCurrent(z, beta, gamma, g, feedFlow, n, nc, permeance, profilePoints, a, b);
                 case FlowPattern.CrossFlow:
                     // Delegate to the dedicated (RK4) cross-flow model for consistency with its validation.
-                    return CrossFlowModel.SolveByArea(z, feedFlow, permeance, pr, pp, lambda / (sm * pr), 4000, profilePoints, a, b);
+                    return CrossFlowModel.SolveByArea(z, feedFlow, permeance, pr, pp, lambda * feedFlow / (sm * pr), 4000, profilePoints, a, b);
                 default: throw new ArgumentOutOfRangeException(nameof(pattern));
             }
         }
