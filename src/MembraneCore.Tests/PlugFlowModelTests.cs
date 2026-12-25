@@ -127,6 +127,44 @@ namespace MembraneCore.Tests
             Close(1.0, r.PermeateMolarFlow / expected, 1e-3, "permeate flow / (inlet flux x area)");
         }
 
+        // Co-current flow against experiment: Shindo et al., J. Chem. Eng. Japan 18(6) (1985) 485-489, Figs. 3-4
+        // (He/O2/Ar, microporous glass, 407 K; digitized, see docs/techref/figures/data/shindo_cocurrent_measured.csv).
+        // Nothing is fitted: area, thickness and permeabilities are the values the paper tabulates.
+        [Theory]
+        [InlineData(175.0, 21.1, 0.519, 0.446, 0.276, 0.276, 0.34, 0.315, 0.34)]
+        [InlineData(175.0, 22.8, 0.482, 0.45, 0.275, 0.274, 0.346, 0.316, 0.334)]
+        [InlineData(175.0, 25.6, 0.432, 0.45, 0.271, 0.279, 0.351, 0.312, 0.333)]
+        [InlineData(175.0, 28.4, 0.392, 0.459, 0.269, 0.269, 0.353, 0.315, 0.327)]
+        [InlineData(175.0, 33.5, 0.338, 0.466, 0.268, 0.264, 0.361, 0.307, 0.329)]
+        [InlineData(175.0, 38.7, 0.293, 0.47, 0.267, 0.262, 0.365, 0.307, 0.324)]
+        [InlineData(175.0, 46.5, 0.242, 0.474, 0.263, 0.26, 0.372, 0.304, 0.322)]
+        [InlineData(175.0, 58.2, 0.195, 0.474, 0.259, 0.259, 0.378, 0.302, 0.32)]
+        [InlineData(216.0, 31.4, 0.546, 0.454, 0.277, 0.266, 0.318, 0.329, 0.346)]
+        [InlineData(216.0, 34.7, 0.5, 0.461, 0.272, 0.265, 0.318, 0.327, 0.343)]
+        [InlineData(216.0, 39.0, 0.449, 0.467, 0.27, 0.261, 0.331, 0.321, 0.339)]
+        [InlineData(216.0, 44.5, 0.396, 0.475, 0.266, 0.259, 0.341, 0.317, 0.336)]
+        [InlineData(216.0, 51.6, 0.348, 0.487, 0.266, 0.25, 0.348, 0.316, 0.331)]
+        [InlineData(216.0, 59.2, 0.302, 0.491, 0.264, 0.247, 0.353, 0.314, 0.33)]
+        [InlineData(216.0, 70.0, double.NaN, 0.495, 0.257, 0.246, 0.361, 0.312, 0.323)]
+        public void CoCurrent_ReproducesShindo1985Experiment(double phKPa, double feedMicromol, double cut,
+            double yHe, double yO2, double yAr, double xHe, double xO2, double xAr)
+        {
+            var feed = new[] { 0.397, 0.304, 0.299 };
+            const double thickness = 1.4e-3, area = 151e-4, permeatePressure = 101e3;
+            var S = new[] { 28.5e-12 / thickness, 10.1e-12 / thickness, 9.20e-12 / thickness };
+            var r = PlugFlowModel.SolveByArea(feed, feedMicromol * 1e-6, S, phKPa * 1e3, permeatePressure, FlowPattern.CoCurrent, area);
+            var y = new[] { yHe, yO2, yAr }; var x = new[] { xHe, xO2, xAr };
+            _out.WriteLine("DEV " + string.Join(" ", phKPa, feedMicromol, r.StageCut - cut,
+                r.PermeateComposition[0] - yHe, r.PermeateComposition[1] - yO2, r.PermeateComposition[2] - yAr,
+                r.RetentateComposition[0] - xHe, r.RetentateComposition[1] - xO2, r.RetentateComposition[2] - xAr));
+            if (!double.IsNaN(cut)) Close(cut, r.StageCut, 0.02, "stage cut");
+            for (int i = 0; i < 3; i++)
+            {
+                Close(y[i], r.PermeateComposition[i], 0.02, $"permeate[{i}]");
+                Close(x[i], r.RetentateComposition[i], 0.02, $"retentate[{i}]");
+            }
+        }
+
         [Fact]
         public void CellCount_Converged()
         {

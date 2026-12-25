@@ -15,7 +15,7 @@ scripts in ``figures/`` that read CSVs dumped by the actual solver
 Automated test suite
 ====================
 
-54 automated tests run on every build (``dotnet test``):
+81 automated tests run on every build (``dotnet test``):
 
 .. list-table::
    :header-rows: 1
@@ -31,8 +31,8 @@ Automated test suite
      - 7
      - cross-flow vs. Shindo cross-flow tables; mass-balance closure
    * - ``PlugFlowModel``
-     - 8
-     - co-/counter-current vs. Shindo; ranking :eq:`eq-fp-ranking`
+     - 30
+     - co-/counter-current vs. Shindo; co-current vs. experiment (:ref:`sec-val-cocurrent`); area proportional to feed flow; ranking :eq:`eq-fp-ranking`
    * - ``MembraneProfile``
      - 3
      - profile sampling, collected-permeate balance :eq:`eq-collected`
@@ -43,10 +43,10 @@ Automated test suite
      - 4
      - ideal-gas and Joule--Thomson limits, energy closure, profiles
    * - adapter integration + persistence
-     - 10
+     - 15
      - Validate/Calculate lifecycle, spec-mode round-trip, adiabatic energy path, Save/Load hop
    * - **Total**
-     - **54**
+     - **81**
      -
 
 .. _sec-val-shindo:
@@ -267,6 +267,25 @@ leaf:
    The spiral-wound computational domain: feed along :math:`x`, permeate drawn
    across the membrane. The 1-D reduction along :math:`x` is what this unit
    integrates. Reproduced from DeJaco *et al.*, Fig. 2.
+
+.. _sec-val-cocurrent:
+
+Co-current flow vs. measurement
+===============================
+
+Shindo, Hakuta, Yoshitome and Inoue (*J. Chem. Eng. Japan* 18(6), 1985, 485--489,
+doi:10.1252/jcej.18.485) measured a He/O\ :sub:`2`/Ar separation in a co-current
+microporous-glass module at 407 K, with feed pressures of 175 and 216 kPa and a
+permeate at 101 kPa. Area, thickness and permeabilities are tabulated in the
+source, so the co-current model runs in rating mode with no fitted parameter. Over
+15 digitized operating points the maximum absolute deviations are 0.005 in stage
+cut, 0.016 in permeate and 0.014 in retentate mole fraction:
+
+.. figure:: figures/val_shindo_cocurrent.png
+   :width: 100%
+   :align: center
+
+   Co-current model (lines) vs. experiment (symbols, digitized).
 
 .. _sec-val-ig-rg:
 
