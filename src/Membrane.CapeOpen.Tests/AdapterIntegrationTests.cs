@@ -189,6 +189,23 @@ namespace Membrane.CapeOpen.Tests
             Assert.InRange(largeFeed.permeateFlow / (flow * target), 0.9999, 1.0001);
         }
 
+        // The area search must not fail when it overshoots to full permeation, at any feed flow.
+        [Theory]
+        [InlineData("CrossFlow")]
+        [InlineData("CoCurrent")]
+        [InlineData("CounterCurrent")]
+        public void DesignMode_ReachesHighStageCuts_AtIndustrialFeedFlow(string flowPattern)
+        {
+            double last = 0.0;
+            foreach (double target in new[] { 0.4, 0.6, 0.8, 0.9 })
+            {
+                var r = DesignArea(flowPattern, 138.0, target);
+                Assert.InRange(r.permeateFlow / (138.0 * target), 0.9999, 1.0001);
+                Assert.True(r.area > last, $"area {r.area} after {last}");
+                last = r.area;
+            }
+        }
+
         [Fact]
         public void EnergyMode_Adiabatic_CoolsPermeateByJouleThomson_RetentateStaysAtFeed()
         {

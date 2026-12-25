@@ -38,8 +38,11 @@ from the feed); output: stage cut. Thermodynamic flashes are delegated to the fl
 ```sh
 cd src
 dotnet build MembraneUnitOp.sln -c Release      # requires the .NET 8 SDK
-dotnet test  MembraneUnitOp.sln                 # 56 tests
+dotnet test  MembraneUnitOp.sln                 # 104 tests
 ```
+
+A DWSIM example (the primary membrane of the paper's case study) and the script that builds it are in
+`flowsheet/dwsim/`.
 
 ## Register for COCO/COFE and DWSIM (Windows)
 

@@ -612,6 +612,9 @@ namespace Membrane.CapeOpen
         private double RequiredArea(FeedState feed, double[] permeance, double pr, double pp, string fp,
                                     double targetTheta, double[]? a = null, double[]? b = null, FugacityTable? phiTable = null)
         {
+            if (fp == CounterCurrent || fp == CoCurrent)
+                return PlugFlowModel.RequiredArea(feed.MoleFractions, feed.MolarFlow, permeance, pr, pp,
+                    fp == CounterCurrent ? MembraneCore.FlowPattern.CounterCurrent : MembraneCore.FlowPattern.CoCurrent, targetTheta, a: a, b: b);
             double lo = 0.0, hi = 1.0;
             double th = SolveAt(feed, permeance, pr, pp, fp, hi, 0, a, b, phiTable).StageCut;
             int guard = 0;
@@ -846,7 +849,7 @@ namespace Membrane.CapeOpen
         private static string BuildReport(FeedState feed, MembraneCore.MembraneResult r, double pr, double pp)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Membrane Unit Operation - Gas Permeation (cross-flow)");
+            sb.AppendLine("Membrane Unit Operation - Gas Permeation");
             sb.AppendLine("=====================================================");
             sb.AppendLine();
             sb.AppendLine($"Feed pressure        : {pr / 1e5,10:F3} bar");

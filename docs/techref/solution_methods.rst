@@ -68,8 +68,7 @@ by the quadrature :eq:`eq-cf-area-quad`,
 
 ``SolveByArea`` (rating mode) marches the component molar flows in the area
 :math:`a` from the feed end with an explicit **forward-Euler** step (default 4000
-steps), until the accumulated area reaches the specified :math:`A`, interpolating
-the final partial step.
+equal steps over the specified area).
 
 Both record the profile samples (:ref:`sec-profiles`) at 100 evenly spaced
 positions. The RK4 stage-cut march reproduces the Shindo benchmark to
@@ -84,14 +83,25 @@ Counter-current boundary-value problem
 
 Counter-current (:eq:`eq-fp-perm`) is a two-point BVP: the permeate flow is zero
 at the retentate outlet (:math:`a=A`) but the permeate composition at the feed
-end is unknown. It is solved by an **iterative cell march**: the module is
-discretised into cells; the permeate composition field is initialised (from a
-co-current or cross-flow pass) and the retentate and permeate profiles are swept
-repeatedly --- retentate feed-end→outlet, permeate outlet→feed-end --- updating
-the coupled bulk compositions until the profiles stop changing to a set
-tolerance. Co-current, by contrast, is a pure initial-value problem and needs a
-single forward RK sweep. Both are validated against the Shindo counter-current
-table (:ref:`sec-val-shindo`).
+end is unknown. For a given stage cut the balances are marched **from the
+retentate outlet to the feed**, with the permeate flow as the independent
+variable, so both end flows are known and each step is one scalar equation with a
+unique root. The only unknowns are the outlet mole fractions, found by a damped
+Newton iteration on their logarithmic ratios until the march reproduces the feed.
+The area follows from the march; when the area is specified, the stage cut is
+found by a bracketed root-find. A solve that does not reproduce the feed raises an
+error. This can happen when practically all of the feed has permeated (stage cut
+above about 0.98) and the permeances span several orders of magnitude.
+
+Releases up to 0.4.0 used an undamped fixed-point iteration of the permeate
+profile that could fail to converge at pressure ratios above about 0.1 or with a
+depleted retentate, and returned the last iterate without a warning.
+Counter-current results from those releases should be recalculated.
+
+Co-current is an initial-value problem marched once from the feed end. Both
+patterns use an implicit midpoint rule in the permeate composition, which handles
+the zero-flow end and stays stable as :math:`\gamma\to1`. They are validated in
+:ref:`sec-val-shindo` and :ref:`sec-val-cocurrent`.
 
 .. _sec-required-area:
 

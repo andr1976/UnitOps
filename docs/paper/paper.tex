@@ -59,8 +59,9 @@ Joule--Thomson energy balance. The unit is validated against analytic,
 numerical and experimental references, reproducing the Weller--Steiner and
 Shindo benchmarks to order $10^{-4}$, tracking a twelve-point air-separation
 experiment to within $0.010$ mole fraction, and reproducing a co-current
-helium/oxygen/argon experiment to within $0.017$ mole fraction without fitted
-parameters. The same unit gives identical results in COFE and in DWSIM. A two-stage carbon dioxide / methane sweetening
+helium/oxygen/argon experiment to within $0.016$ mole fraction without fitted
+parameters. The primary membrane of the case study gives the same result in COFE and
+in DWSIM. A two-stage carbon dioxide / methane sweetening
 flowsheet with interstage recompression and recycle, solved in-simulator,
 demonstrates membrane sizing and the feed-pressure, permeate-pressure and
 selectivity trade-offs alongside the surrounding compressors and coolers.
@@ -394,14 +395,15 @@ The constant permeance is the most consequential of these assumptions for the
 membrane area. In glassy polymers, competitive sorption lowers the permeance as
 the pressure rises, while plasticisation by carbon dioxide raises it at higher
 pressure and usually lowers the selectivity; the permeance also follows an
-Arrhenius dependence on temperature, so Joule--Thomson cooling along the module
+Arrhenius dependence on temperature, so Joule--Thomson cooling of the membrane
 reduces it. \citet{scholz2013} link such non-ideal effects in one module model, and
 the related thesis \citep{scholzthesis2013} reports that, for a carbon dioxide and
 methane separation at 10~bar, real-gas behaviour had the largest effect on the
 retentate, followed by Joule--Thomson cooling, whereas concentration polarisation
-and pressure losses were negligible. It also reports that a pressure-dependent
-permeance changes the module performance significantly above about 30~bar, and that
-the temperature and pressure dependence of the permeance may matter more than the
+and pressure losses were negligible. For a carbon dioxide and propane separation it
+assumes that the permeances fall by 20\,\% at 12~bar and rise by 20\,\% at 30~bar, and
+finds that this changes the module performance significantly above about 30~bar. It
+concludes that the temperature and pressure dependence of the permeance may matter more than the
 other effects. \citet{castel2020} note that variable permeance is nevertheless rarely
 taken into account in module models. In the present unit the permeance is an input,
 so the user should supply values representative of the operating temperature,
@@ -434,11 +436,11 @@ ill-conditioned as the driving force vanishes (the pressure ratio approaching
 unity, or near retentate exhaustion), where the common denominator collapses.
 Reducing the set to one scalar equation is not new: \citet{shindo1985cocurrent}
 already do so by expressing every permeate fraction through that of a reference
-component. That form, however, can have poles inside the search range and offers no
-bracket for the root. The contribution here is the choice of the unknown. Taking
-the scaled total flux as the unknown gives an equation that is free of poles,
-strictly monotone, and bracketed by quantities known in advance, for any number of
-components and for both driving forces, so that no initial guess is needed. Introducing the scalar $t = \sum_k S_k (x_k - \gamma y_k)$, each
+component $i$. The form used here is equivalent to theirs through the change of
+variable $t = S_i(x_i/y_i - \gamma)$. Its advantage is practical. The unknown is the
+scaled total flux, so no reference component has to be chosen, the bracket is the same
+simple expression for any mixture, and the component-wise fugacity coefficients enter
+without changing the structure. Introducing the scalar $t = \sum_k S_k (x_k - \gamma y_k)$, each
 permeate mole fraction is explicit in $t$,
 
 \begin{equation}\label{eq:yk-t}
@@ -471,29 +473,31 @@ $H(t)$ remains strictly decreasing and bracketed in
 $\bigl(0, \sum_k \tilde{S}_k x_k\bigr)$ when $0 < \tilde{\gamma}_k < 1$ for every
 component.
 
-Table~\ref{tbl:robust} illustrates the benefit on random feeds of two to six
-components with permeance ratios spanning three decades. The bracketed solve
-converges in every case. Successive substitution in Eq.~\eqref{eq:yi} and an
-unsafeguarded Newton iteration on the reference-component form, both started from
-the retentate composition, fail in a large share of the cases, and successive
-substitution fails almost always as the pressure ratio approaches unity. Damping or
-a better starting point would improve both alternatives; the point is that the
-present form needs neither.
+The function $H(t)$ is also convex, so a Newton iteration started at $t=0$ approaches
+the root monotonically and cannot overshoot. Table~\ref{tbl:robust} illustrates this
+on random feeds of two to six components with permeance ratios spanning three decades.
+Without any safeguard, Newton in $t$ converges in every case, whereas Newton in the
+reference-component form started from the retentate composition, and successive
+substitution in Eq.~\eqref{eq:yi}, often fail. The reference-component form is equally
+reliable when it is solved inside its own physical bracket, $x_i \le y_i \le
+\min(1, x_i/\gamma)$ for the most permeable component. The present form therefore
+simplifies the solution; it does not solve problems that the older form cannot.
 
-\begin{table}[t]
-\caption{Share of 5000 random local permeate problems solved within 200 iterations, by range
-of the pressure ratio $\gamma$. Newton: unsafeguarded, on the reference-component
-form of \citet{shindo1985cocurrent}.}\label{tbl:robust}
-\begin{tabular*}{\tblwidth}{@{\extracolsep{\fill}}LRRR@{}}
+\begin{table*}[t]
+\caption{Share of random local permeate problems solved within 200 iterations (5000
+problems per range of the pressure ratio $\gamma$, solved to a closure of $10^{-8}$).
+Reference form: Eq.~(12) of \citet{shindo1985cocurrent} with the most permeable
+component as reference.}\label{tbl:robust}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}LRRRR@{}}
 \toprule
-$\gamma$ & This work & Substitution & Newton \\
+$\gamma$ & Newton in $t$ & Newton, reference form & Bracketed, reference form & Substitution \\
 \midrule
-0.01--0.5  & 100\,\% & 59\,\%  & 79\,\% \\
-0.5--0.9   & 100\,\% & 5\,\%   & 43\,\% \\
-0.9--0.999 & 100\,\% & 0.3\,\% & 49\,\% \\
+0.01--0.5  & 100\,\% & 79\,\% & 100\,\% & 59\,\% \\
+0.5--0.9   & 100\,\% & 43\,\% & 100\,\% & 5\,\% \\
+0.9--0.999 & 100\,\% & 49\,\% & 100\,\% & 0.3\,\% \\
 \bottomrule
 \end{tabular*}
-\end{table}
+\end{table*}
 
 \subsection{Integration of the module equations}\label{sec:numerics-march}
 In design mode, where the target is a stage cut, the cross-flow composition
@@ -501,11 +505,10 @@ trajectory of Eq.~\eqref{eq:cf} is marched in the retentate flow $R$ from the
 feed value downward with a fixed-step fourth-order Runge--Kutta scheme, the local
 permeate solver being evaluated at each stage and the area accumulated by the
 quadrature. In rating mode, where the membrane area is specified, the component
-molar flows are integrated over area with an explicit first-order (forward Euler)
-scheme at a fine step, marching until the accumulated area reaches the specified
-value and interpolating the final partial step. Position profiles are recorded at
+molar flows are integrated over the specified area with an explicit first-order
+(forward Euler) scheme in equal, fine steps. Position profiles are recorded at
 one hundred evenly spaced positions. The step counts are compile-time constants
-set well beyond the point of diminishing returns. The quantitative benchmark
+set well beyond the point of diminishing returns. The quantitative cross-flow benchmark
 comparisons of Section~\ref{sec:validation} (Shindo, Weller--Steiner and the
 air-separation experiment) are computed in design mode with the fourth-order
 stage-cut march, which reaches an agreement of order $10^{-4}$. The first-order
@@ -518,29 +521,40 @@ bottleneck.
 
 The counter-current pattern is a two-point boundary-value problem, because the
 permeate enters with zero flow at the retentate outlet while its composition at
-the feed end is unknown. It is solved by an iterative cell march: the module is
-discretised into cells, the permeate composition field is initialised at the feed
-composition, and the retentate and permeate profiles are swept
-repeatedly in opposite directions until they stop changing to a set tolerance.
-Co-current is a pure initial-value problem and needs a single forward sweep.
+the feed end is unknown. For a given stage cut the balances are marched from the
+retentate outlet to the feed with the permeate flow as the independent variable. Both
+end flows are then known, and each step is again a single monotone scalar equation. The
+only unknowns are the outlet mole fractions, which are found by a damped Newton
+iteration on their logarithmic ratios until the march reproduces the feed composition.
+The membrane area follows from the march. If the feed is not reproduced, the unit
+reports an error instead of returning a result; this can occur when practically all of
+the feed has permeated and the permeances span several orders of magnitude.
+Co-current is a pure initial-value problem and needs a single forward sweep. Both
+patterns use an implicit midpoint rule in the permeate composition, which handles the
+end with zero permeate flow and remains stable as the pressure ratio approaches unity.
+Compared with independent adaptive integrations at pressure ratios up to 0.58, the
+stage cuts and compositions agree to better than $3\times10^{-4}$.
 
-In design mode the required membrane area is found by an outer root-find. Because
-the stage cut increases monotonically with area, an upper bound is grown
-geometrically until the solved stage cut exceeds the target, after which the
-bracket is bisected until the stage cut matches the target to a tolerance of
-$10^{-6}$. Profiles are computed only once, for the final area, so the search
-adds only a modest number of inexpensive solves.
+In design mode the counter-current march gives the area directly. For cross-flow and
+co-current the required area is found by an outer root-find: because the stage cut
+increases monotonically with area, an upper bound is grown geometrically until the
+solved stage cut exceeds the target, after which the bracket is bisected to a
+tolerance of $10^{-6}$ or better. When the area is specified in counter-current flow,
+the stage cut is found by a similar bracketed search. Profiles are computed only once,
+for the final solution.
 
 \subsection{Computational performance}\label{sec:numerics-perf}
 Table~\ref{tbl:timing} compares the solution time of the core with the
-one-dimensional models of \citet{diaspinto2020} for Shindo Case~1, both solved to
-the benchmark stage cut. The times were obtained on different computers (Intel Core
+one-dimensional models of \citet{diaspinto2020} for Shindo Case~1. The accuracy is not
+identical: at the benchmark stage cut the core is within $3\times10^{-4}$ of the
+reference composition, whereas the discretised model of the source gives a stage cut
+of 0.381 instead of 0.375 in counter-current flow. The times were obtained on different computers (Intel Core
 Ultra~7 155H here, Core i7-7700HQ in the reference) and in different languages
-(compiled C\# against Python), so only the order of magnitude is meaningful. The core needs a few milliseconds, against
+(compiled C\# against Python), so only the order of magnitude is meaningful. The core needs one to three milliseconds, against
 0.05 to 4~s for the discretised and 30 to 420~s for the shooting solutions of the
 reference. For comparison, \citet{alqaheem2024accuracy} reports a few seconds to a
 few minutes for membrane models assembled in a spreadsheet or an external numerical
-environment.
+environment, the latter including manual changes of the initial guess.
 
 Inside a simulator the time is governed by the property calls. In DWSIM, one
 calculation of the primary membrane of Section~\ref{sec:casestudy} with the
@@ -557,7 +571,7 @@ differ.}\label{tbl:timing}
 \toprule
 Solver & Cross-flow & Counter-current \\
 \midrule
-This work (core)                          & 0.0024~s & 0.0063~s \\
+This work (core)                          & 0.0024~s & 0.0010~s \\
 \citet{diaspinto2020}, discretised & 0.05~s   & 4~s \\
 \citet{diaspinto2020}, shooting    & 30~s     & 420~s \\
 \bottomrule
@@ -698,11 +712,12 @@ core and the adapter, reproduction of independent analytical and numerical
 benchmarks, the analytic limits of the energy balance, and comparison with
 experimental data. All figures in this section are produced by scripts that read
 results written by the solver, so none of the reported numbers are entered by
-hand. A suite of 81 automated tests runs on every build, 66 exercising the
+hand. A suite of 104 automated tests runs on every build, 86 exercising the
 physics core, including the local permeate solver over binary and multicomponent
-feeds and the limiting pressure ratios, the flow-pattern ranking, the co-current
+feeds and the limiting pressure ratios, the flow-pattern ranking, counter-current
+reference solutions at high pressure ratios, the co-current
 experiment of Section~\ref{sec:val-cocurrent}, the scaling of area with feed flow, the
-collected-permeate balance and the energy-balance limits, and 15 exercising the
+collected-permeate balance and the energy-balance limits, and 18 exercising the
 adapter, including the validation and calculation lifecycle, the
 specification-mode round-trip and the save and load of the unit state.
 
@@ -737,9 +752,9 @@ Cross-flow            & NH\textsubscript{3} & 0.7338 & 0.7336 \\
 ($\theta=0.373$)      & H\textsubscript{2}  & 0.2035 & 0.2037 \\
                       & N\textsubscript{2}  & 0.0627 & 0.0627 \\
 \addlinespace
-Counter-current       & NH\textsubscript{3} & 0.7368 & 0.7367 \\
-($\theta=0.375$)      & H\textsubscript{2}  & 0.2010 & 0.2011 \\
-                      & N\textsubscript{2}  & 0.0622 & 0.0622 \\
+Counter-current       & NH\textsubscript{3} & 0.7368 & 0.7366 \\
+($\theta=0.375$)      & H\textsubscript{2}  & 0.2010 & 0.2012 \\
+                      & N\textsubscript{2}  & 0.0622 & 0.0623 \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -802,11 +817,13 @@ carbon dioxide and a pressure ratio of $0.12$, the unit was solved for a recover
 90\,\%. In cross-flow this requires a stage cut of $0.36$ (permeate about 50\,\% and
 retentate about 3\,\% carbon dioxide).
 
-This is a design-point check and not a validation, because the recovery was imposed
-and the source gives no composition to compare with. Any of the three flow patterns
-reaches 90\,\%, at stage cuts of $0.29$ (counter-current), $0.36$ (cross-flow) and
-$0.54$ (co-current). The same reasoning applies to the permeate-side sweep. The case
-as defined by \citet{diaspinto2020} contains no sweep, but the industrial capture
+This is a design-point check and not a validation, because the recovery was imposed.
+The source shows its composition fields only as surface plots, from which outlet values
+cannot be read reliably, and tabulates no stage cut, area or outlet composition. Any of
+the three flow patterns reaches 90\,\%, at stage cuts of $0.32$ (counter-current),
+$0.36$ (cross-flow) and $0.54$ (co-current) and with 56, 51 and 34\,\% carbon dioxide
+in the permeate. The same reasoning applies to the permeate-side sweep. The case
+as described by \citet{diaspinto2020} mentions no sweep, but the industrial capture
 process built around this membrane does \citep{Merkel2010}. A sweep dilutes the
 permeate and lowers the carbon dioxide partial pressure on that side, which raises
 the driving force. At a fixed recovery its effect therefore appears in the required
@@ -815,7 +832,7 @@ comparison of recoveries cannot reveal it. The present unit has no sweep port, s
 should not be used for a swept module; a sweep inlet is listed as further work in
 Section~\ref{sec:discussion}.
 
-\subsection{Hollow-fibre counter-current against experiment}\label{sec:val-aziaba}
+\subsection{Hollow-fibre counter-current benchmarks}\label{sec:val-aziaba}
 Two counter-current hollow-fibre cases compiled by \citet{aziaba2022} exercise
 the multicomponent counter-current model, an experiment by \citet{sada1992} and a
 model by \citet{chowdhury2005}. Both report the cumulative permeate composition
@@ -823,9 +840,11 @@ against stage cut, which depends only on the feed, the permeance ratios and the
 pressure ratio, so the membrane area is not required. For the Sada carbon
 dioxide, oxygen and nitrogen separation through cellulose triacetate at feed
 pressures from 5.9 to 15.7 bar, this unit's counter-current carbon dioxide curves
-track the digitised reference curves closely; the residuals are a few thousandths
-of a mole fraction, which is within the uncertainty of digitising the source
-figure (Fig.~\ref{fig:aziaba}). For the Chowdhury
+track the digitised reference curves closely; the residuals are mostly a few thousandths
+of a mole fraction and at most $0.007$ (Fig.~\ref{fig:aziaba}). The digitised curves are
+the model results of \citet{aziaba2022}, which the source reports to agree with the
+measurements to within 0.84\,\%, because the experimental points cannot be separated
+from the model markers in the published figure. For the Chowdhury
 hydrogen, nitrogen, methane and argon separation at a feed pressure of 69.6 bar,
 the unit reproduces the hydrogen permeate fraction stated in the source, about
 $0.975$ at a stage cut of $0.30$, and preserves the correct ordering of the minor
@@ -839,8 +858,9 @@ appears to be a factor-of-ten transcription error in that compilation.
   \centering
   \includegraphics[width=\linewidth]{val_aziaba}
   \caption{Counter-current hollow-fibre validation. Left: carbon dioxide
-  permeate against stage cut for the Sada experiment at three feed pressures,
-  this solver (lines) against the digitised reference curves (circles). Right:
+  permeate against stage cut for the Sada case at three feed pressures,
+  this solver (lines) against the digitised model curves of \citet{aziaba2022}
+  (circles). Right:
   the Chowdhury case with the value stated numerically in the source
   (circle).}\label{fig:aziaba}
 \end{figure*}
@@ -873,14 +893,26 @@ mixture (39.7, 30.4 and 29.9\,\%) in a co-current microporous-glass module at 40
 with feed pressures of 175 and 216~kPa and a permeate at 101~kPa. The source
 tabulates the permeabilities, the wall thickness and the membrane area, so the
 co-current model is run in rating mode at each measured feed flow with no fitted
-parameter. The measured points were digitised from the published figures; one
-stage-cut marker hidden behind another symbol is omitted. Figure~\ref{fig:cocurrent} compares the 15
+parameter. Transport through this glass is by Knudsen diffusion rather than
+solution-diffusion, but the flux law has the same form. The measured points were
+digitised from the published figures; one stage-cut marker hidden behind another symbol
+is omitted, and at one other point the stage-cut and helium-retentate symbols coincide
+and were read as one value. Figure~\ref{fig:cocurrent} compares the 15
 operating points, which span stage cuts from 0.20 to 0.55. The mean and maximum absolute
 deviations are 0.002 and 0.005 in stage cut, 0.007 and 0.016 in permeate mole
-fraction, and 0.006 and 0.014 in retentate mole fraction. The model slightly
-over-predicts the helium enrichment at the higher feed flows. An independent
-fourth-order Runge--Kutta integration of the co-current balances agrees with the unit to
-$10^{-4}$ at every point.
+fraction, and 0.006 and 0.014 in retentate mole fraction. The model over-predicts the
+helium content of the permeate at every point, by 0.005 to 0.013.
+
+This experiment tests the transport, area and flow scaling, but it does not discriminate
+between permeate flow patterns. The source itself notes that co-current flow and perfect
+mixing differ little under these conditions, and a perfect-mixing model evaluated on the
+same points fits the permeate composition slightly better (mean deviation 0.004) and the
+stage cut and retentate slightly worse. The co-current equations were therefore also
+checked where the patterns differ clearly. For Shindo Case~1 at a stage cut of 0.3745
+the unit gives a co-current permeate with 0.7288 ammonia, 0.2075 hydrogen and 0.0637
+nitrogen. An independent fourth-order Runge--Kutta integration gives the same values to
+$10^{-5}$, whereas perfect mixing gives 0.6853 ammonia. The co-current value lies below
+the cross-flow and counter-current values of Table~\ref{tbl:shindo}, as expected.
 
 \begin{figure*}[t]
   \centering
@@ -927,7 +959,11 @@ different components. The permeate at fixed area is mostly methane, so the stage
 follows the methane fugacity coefficient ($0.90$ at 60~bar). The retentate
 specification is met only by removing carbon dioxide, so the area follows the lower
 carbon dioxide coefficient ($0.80$), and the error grows further towards the
-retentate end, where the carbon dioxide driving force is small.
+retentate end, where the carbon dioxide driving force is small. The two views can be
+joined at one operating point: with the area that the fugacity model needs for 2\,\%
+carbon dioxide at 60~bar, the partial-pressure model over-predicts the stage cut by
+10.5\,\% (0.233 against 0.210) and predicts a retentate with only 1.2\,\% carbon
+dioxide, which is why it reports that a smaller area would suffice.
 
 \begin{table}[t]
 \caption{The same real-gas deviation expressed at fixed area and at a fixed
@@ -955,12 +991,19 @@ fugacity, the partial-pressure model carries the full error. If it is instead
 regressed on partial pressures at high pressure, it already contains part of the
 non-ideality. Taking an apparent permeance $Q_i\varphi_i$ fitted at 30 or 60~bar and
 the feed composition, the partial-pressure model under-predicts the area at 60~bar
-by 16 or 7\,\% instead of 24\,\%. Second, the permeance itself varies. Table~\ref{tbl:permeance}
+by 16 or 7\,\% instead of 24\,\%. Conversely, using such an apparent permeance with the
+default fugacity driving force counts the non-ideality twice and over-predicts the area
+by 10 or 22\,\%, so the driving-force setting must match the way the permeance was
+obtained. Second, the permeance itself varies. Table~\ref{tbl:permeance}
 gives the effect on the area at 60~bar with the fugacity driving force. A change of
-20\,\% in both permeances, the size assumed for the pressure dependence by
-\citet{scholzthesis2013}, changes the area by $+25$ or $-17$\,\%, as large as the
-real-gas correction. Cooling the membrane by 10~K, with the activation temperatures used in that
-work, adds 14\,\%. A 50\,\% rise in the methane permeance, representing a loss
+20\,\% in both permeances, used here as an illustration, changes the area by $+25$ or
+$-17$\,\%, because the area is inversely proportional to the permeance at a fixed
+selectivity. That is as large as the real-gas correction, and at 60~bar the actual
+change may be larger. Cooling the membrane by 10~K, with the activation temperatures used
+by \citet{scholzthesis2013} (1000~K for carbon dioxide and 2000~K for methane) and with the
+fugacity coefficients re-evaluated, adds 18\,\%. The 10~K is also illustrative: in the
+case study of Section~\ref{sec:casestudy} the retentate stays near the feed temperature
+while the permeate is 38~K colder, and the membrane lies between the two. A 50\,\% rise in the methane permeance, representing a loss
 of selectivity by plasticisation, reduces the area by 8\,\% but lowers the single-stage
 methane recovery by 5~points. The fugacity form therefore removes one identifiable
 error from the driving force. It does not by itself give the real membrane area,
@@ -974,13 +1017,13 @@ force.}\label{tbl:permeance}
 \toprule
 Change in permeance & Area & CH\textsubscript{4} recovery \\
 \midrule
-Base & -- & 86.0\,\% \\
+Base (16.8~m$^2$ per mol\,s$^{-1}$ of feed) & -- & 86.0\,\% \\
 Both $-20$\,\% & $+25.0$\,\% & 86.0\,\% \\
 Both $+20$\,\% & $-16.7$\,\% & 86.0\,\% \\
 CO\textsubscript{2} $-20$\,\% & $+19.0$\,\% & 83.3\,\% \\
 CO\textsubscript{2} $+20$\,\% & $-13.0$\,\% & 87.8\,\% \\
 CH\textsubscript{4} $+50$\,\% & $-8.2$\,\% & 80.8\,\% \\
-Membrane 10~K colder & $+13.9$\,\% & 87.1\,\% \\
+Membrane 10~K colder & $+17.7$\,\% & 86.8\,\% \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -1158,7 +1201,7 @@ partial-pressure model thus under-sizes the membrane by a margin that is not
 negligible for design. The absolute areas in this section rest on constant permeances
 of 100 and 5~GPU. At 60~bar and with a carbon dioxide rich secondary feed, the
 pressure dependence and plasticisation discussed in Section~\ref{sec:model-assumptions}
-could change them by a similar amount (Table~\ref{tbl:permeance}), so they illustrate
+could change them by at least a similar amount (Table~\ref{tbl:permeance}), so they illustrate
 trends and are not a design for a specific membrane.
 
 \begin{figure}[t]
@@ -1225,7 +1268,8 @@ recycled.
 To demonstrate portability, the primary membrane was also solved in DWSIM~9.0.5
 with the same compiled unit. The feed is the converged mixed feed of the COFE base
 case, the area is fixed at the converged 2231~m$^2$, and the thermodynamics come from
-DWSIM's own Peng--Robinson package (Fig.~\ref{fig:dwsim}). Table~\ref{tbl:dwsim} shows
+DWSIM's own Peng--Robinson package (Fig.~\ref{fig:dwsim}). The complete two-stage
+flowsheet was not rebuilt in DWSIM. Table~\ref{tbl:dwsim} shows
 that the two environments give the same products to the digits shown. Switching the driving force to
 partial pressure in DWSIM raises the stage cut from 0.199 to 0.221 and lowers the
 retentate carbon dioxide from 2.0 to 1.2\,\%, the over-prediction expected from
@@ -1334,11 +1378,11 @@ unit operation that registers in COCO/COFE and in DWSIM,
 without external numerical tools or recompilation. The unit
 reproduces the Shindo multicomponent benchmark and the Weller--Steiner analytic
 cross-flow solution to an absolute agreement of order $10^{-4}$, reproduces the
-hollow-fibre counter-current data compiled by Aziaba, tracks the permeate
+hollow-fibre counter-current benchmarks compiled by Aziaba, tracks the permeate
 composition of a twelve-point air-separation experiment to within $0.010$ mole
-fraction, and reproduces a co-current ternary experiment to within $0.017$ mole
+fraction, and reproduces a co-current ternary experiment to within $0.016$ mole
 fraction with no fitted parameter. The same compiled unit returns the same result
-in COFE and in DWSIM. The real-gas driving force captures the high-pressure deviation
+for the primary membrane of the case study in COFE and in DWSIM. The real-gas driving force captures the high-pressure deviation
 from ideal-gas behaviour that a partial-pressure model misses. A two-stage carbon
 dioxide / methane sweetening flowsheet, solved in the free environment with
 interstage recompression and recycle, illustrates the unit in use and reproduces

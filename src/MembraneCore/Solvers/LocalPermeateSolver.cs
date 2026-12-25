@@ -143,7 +143,7 @@ namespace MembraneCore.Solvers
                 else
                     t = tNewton;
 
-                if (hi - lo <= DefaultTolerance * Math.Max(1.0, hi))
+                if (hi - lo <= 1e-15 * hi)   // relative: t carries the units of the permeance
                     break;
             }
 

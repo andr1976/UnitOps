@@ -1,4 +1,4 @@
-gamma_lo,gamma_hi,cases,bracketed_pct,fixed_point_pct,newton_reference_component_pct
-0.01,0.5,5000,100,59.18,79.46
-0.5,0.9,5000,100,5.48,42.78
-0.9,0.999,5000,100,0.3,48.58
+gamma_lo,gamma_hi,cases,newton_t_pct,newton_reference_component_pct,bracketed_reference_component_pct,substitution_pct
+0.01,0.5,5000,100,79.46,100,59.18
+0.5,0.9,5000,100,42.78,100,5.48
+0.9,0.999,5000,100,48.58,100,0.3

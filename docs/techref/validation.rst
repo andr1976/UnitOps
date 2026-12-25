@@ -15,7 +15,7 @@ scripts in ``figures/`` that read CSVs dumped by the actual solver
 Automated test suite
 ====================
 
-81 automated tests run on every build (``dotnet test``):
+104 automated tests run on every build (``dotnet test``):
 
 .. list-table::
    :header-rows: 1
@@ -25,14 +25,14 @@ Automated test suite
      - Tests
      - Covers
    * - ``LocalPermeateSolver``
-     - 16
+     - 19
      - the singularity-free local permeate root-find (:ref:`sec-local-permeate-solver`), binary and multicomponent, :math:`\gamma\to0` and high-selectivity limits
    * - ``CrossFlowModel``
      - 7
      - cross-flow vs. Shindo cross-flow tables; mass-balance closure
    * - ``PlugFlowModel``
-     - 30
-     - co-/counter-current vs. Shindo; co-current vs. experiment (:ref:`sec-val-cocurrent`); area proportional to feed flow; ranking :eq:`eq-fp-ranking`
+     - 47
+     - co-/counter-current vs. Shindo and vs. independent reference solutions up to high pressure ratios and full permeation; co-current vs. experiment (:ref:`sec-val-cocurrent`); area proportional to feed flow; ranking :eq:`eq-fp-ranking`
    * - ``MembraneProfile``
      - 3
      - profile sampling, collected-permeate balance :eq:`eq-collected`
@@ -43,10 +43,10 @@ Automated test suite
      - 4
      - ideal-gas and Joule--Thomson limits, energy closure, profiles
    * - adapter integration + persistence
-     - 15
+     - 18
      - Validate/Calculate lifecycle, spec-mode round-trip, adiabatic energy path, Save/Load hop
    * - **Total**
-     - **81**
+     - **104**
      -
 
 .. _sec-val-shindo:
@@ -83,8 +83,8 @@ feed :math:`0.45/0.25/0.30`.
    * - Counter-current (:math:`\theta=0.375`)
      - NH\ :sub:`3` / H\ :sub:`2` / N\ :sub:`2`
      - 0.7368 / 0.2010 / 0.0622
-     - 0.7367 / 0.2011 / 0.0622
-     - :math:`\le 1\times10^{-4}`
+     - 0.7366 / 0.2012 / 0.0623
+     - :math:`\le 2.3\times10^{-4}`
 
 .. figure:: figures/val_shindo_case1.png
    :width: 90%
@@ -199,7 +199,7 @@ H\ :sub:`2`-fast regime (Cases 1--2) and the CO\ :sub:`2`-fast regime (Cases
      - CO\ :sub:`2`/flue (O\ :sub:`2`,N\ :sub:`2`), Polaris™
      - 0.12
      - **90 % CO**\ :sub:`2` **recovery** at :math:`\theta=0.36`, permeate 51 % CO\ :sub:`2`, retentate 3.1 % CO\ :sub:`2`
-     - reproduces the paper's ~90 % recovery claim
+     - design-point check: the recovery is imposed
 
 .. _sec-val-energy:
 
@@ -286,6 +286,14 @@ cut, 0.016 in permeate and 0.014 in retentate mole fraction:
    :align: center
 
    Co-current model (lines) vs. experiment (symbols, digitized).
+
+This experiment tests transport, area and flow scaling but does **not** discriminate
+between permeate flow patterns: the source notes that co-current flow and perfect
+mixing differ little here, and a perfect-mixing model fits the permeate even slightly
+better (mean deviation 0.0035 against 0.0068). The co-current equations are therefore
+also checked on Shindo Case 1 at :math:`\theta=0.3745`, where the patterns differ
+clearly: the unit gives NH\ :sub:`3` 0.7288, an independent integration 0.7288, and
+perfect mixing 0.6853.
 
 .. _sec-val-ig-rg:
 
@@ -451,9 +459,9 @@ cellulose triacetate. Feed 50.0 / 10.5 / 39.5 %, permeances
 (:math:`\gamma = 0.064\text{--}0.172`), 303 K. This unit's counter-current
 CO\ :sub:`2` curves track the digitized DWSIM curves at all three feed pressures
 with a mean absolute deviation of :math:`\approx 0.002` mole fraction (worst
-:math:`\approx 0.008` near :math:`\theta = 0.60`, 5.9 bar) --- e.g. at 15.7 bar
+:math:`\approx 0.007` near :math:`\theta = 0.60`, 5.9 bar) --- e.g. at 15.7 bar
 :math:`y_{\mathrm{CO_2}}` falls from :math:`0.886` (:math:`\theta=0.05`) to
-:math:`0.776` (:math:`\theta=0.60`), against digitized DWSIM values of
+:math:`0.775` (:math:`\theta=0.60`), against digitized DWSIM values of
 :math:`0.882\to0.772`.
 
 **TC3 --- Chowdhury et al. (model), H**\ :sub:`2`\ **/N**\ :sub:`2`\ **/CH**\ :sub:`4`\ **/Ar**,
@@ -464,7 +472,7 @@ numerically rather than curve-against-curve. With H\ :sub:`2`/N\ :sub:`2`/CH\ :s
 permeances :math:`284 / 2.95 / 2.84 \times10^{-10}` the unit reproduces the value
 the paper states in text --- :math:`y_{\mathrm{H_2}} \approx 0.975` at
 :math:`\theta = 0.30` (this unit: :math:`0.976`) --- and gives
-:math:`y_{\mathrm{H_2}} = 0.936` at :math:`\theta = 0.50`, with the minor
+:math:`y_{\mathrm{H_2}} = 0.934` at :math:`\theta = 0.50`, with the minor
 components in the correct N\ :sub:`2` > CH\ :sub:`4` > Ar order throughout,
 provided the argon permeance is taken as 7.0, not the 70 printed in the source
 table.
@@ -486,14 +494,14 @@ table.
      - 0.0042
    * - 0.40
      - 0.966
-     - 0.0160
-     - 0.0122
+     - 0.0161
+     - 0.0123
      - 0.0059
    * - 0.50
-     - 0.936
-     - 0.0304
-     - 0.0232
-     - 0.0107
+     - 0.934
+     - 0.0314
+     - 0.0241
+     - 0.0108
 
 .. admonition:: A corrected source typo (argon permeance)
 

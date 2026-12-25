@@ -55,46 +55,57 @@ write("realgas_consistency.csv", "Pr_bar,phiCO2,phiCH4,cut_overprediction_pct,ar
 
 a = phi_pr(T, 60e5, z); c0, x0, A0 = march(z, Q, 60e5, pp, a, b, spec); rows = []
 arr = lambda E, dT: np.exp(-E*(1/(T-dT) - 1/T))
-for n, f in [("base", (1, 1)), ("both -20%", (.8, .8)), ("both +20%", (1.2, 1.2)), ("CO2 -20%", (.8, 1)), ("CO2 +20%", (1.2, 1)),
-             ("CH4 -20%", (1, .8)), ("CH4 +20%", (1, 1.2)), ("CH4 +50%", (1, 1.5)), ("membrane 10 K colder", (arr(1000, 10), arr(2000, 10)))]:
-    c, x, A = march(z, Q*np.array(f), 60e5, pp, a, b, spec); rows.append((n, f[0], f[1], 100*(A/A0-1), 100*c, 100*(1-c)*x[1]/.9))
+cold = (arr(1000, 10), arr(2000, 10))      # activation temperatures of Scholz (2013, thesis), Table 3.6
+for n, f, dT in [("base", (1, 1), 0), ("both -20%", (.8, .8), 0), ("both +20%", (1.2, 1.2), 0), ("CO2 -20%", (.8, 1), 0),
+                 ("CO2 +20%", (1.2, 1), 0), ("CH4 -20%", (1, .8), 0), ("CH4 +20%", (1, 1.2), 0), ("CH4 +50%", (1, 1.5), 0),
+                 ("10 K colder, permeance only", cold, 0), ("10 K colder, permeance and fugacity", cold, 10)]:
+    c, x, A = march(z, Q*np.array(f), 60e5, pp, phi_pr(T-dT, 60e5, z), phi_pr(T-dT, pp, z), spec)
+    rows.append((n, f[0], f[1], 100*(A/A0-1), 100*c, 100*(1-c)*x[1]/.9))
+print("base area, m2 per mol/s feed:", A0)
 write("permeance_sensitivity.csv", "case,fCO2,fCH4,area_change_pct,stage_cut_pct,ch4_recovery_pct", rows)
+
+# the same comparison at the area that meets the specification
+for p in (30, 60, 80):
+    ap = phi_pr(T, p*1e5, z); cr, xr, Ar = march(z, Q, p*1e5, pp, ap, b, spec); ci, xi, _ = march(z, Q, p*1e5, pp, one, one, area(Ar))
+    print(f"{p} bar, area for 2 % CO2: stage cut {cr:.4f} -> {ci:.4f} ({100*(ci/cr-1):+.1f} %), retentate CO2 -> {100*xi[0]:.2f} %")
 
 rows = []   # partial-pressure model using a permeance regressed on partial pressure at p_fit: Q_app = Q*phi(p_fit)
 for pf in (1, 10, 30, 60):
     for po in (30, 60, 80):
         Af = march(z, Q, po*1e5, pp, phi_pr(T, po*1e5, z), b, spec)[2]
-        rows.append((pf, po, 100*(1 - march(z, Q*phi_pr(T, pf*1e5, z), po*1e5, pp, one, one, spec)[2]/Af)))
-write("apparent_permeance.csv", "p_fit_bar,p_oper_bar,area_underprediction_pct", rows)
+        Qa = Q*phi_pr(T, pf*1e5, z)      # last column: fugacity driving force on top of Q_app counts the non-ideality twice
+        rows.append((pf, po, 100*(1 - march(z, Qa, po*1e5, pp, one, one, spec)[2]/Af), 100*(march(z, Qa, po*1e5, pp, phi_pr(T, po*1e5, z), b, spec)[2]/Af - 1)))
+write("apparent_permeance.csv", "p_fit_bar,p_oper_bar,area_underprediction_pct,double_counting_overprediction_pct", rows)
 
+# Local permeate problem. Same equation, two unknowns: t (scaled total flux) and y_i of the most permeable component
+# (Shindo et al. 1985, Eq. 12), related by t = S_i (x_i/y_i - gamma). Newton is run without safeguards from the natural
+# start of each form; the reference-component form is also solved inside its bracket [x_i, min(1, x_i/gamma)].
 rng = np.random.default_rng(20261225); rows = []; N = 5000
 for lo, hi in ((.01, .5), (.5, .9), (.9, .999)):
-    ok = np.zeros(3)
+    ok = np.zeros(4)
     for _ in range(N):
         n = rng.integers(2, 7); x = rng.dirichlet(np.ones(n)); S = 10**(-3*rng.random(n)); g = rng.uniform(lo, hi)
         def fp(y):
             j = S*(x-g*y); return j/j.sum()
         good = lambda y: np.all(np.isfinite(y)) and np.all(y > -1e-10) and abs(y.sum()-1) < 1e-8 and np.abs(fp(y)-y).max() < 1e-6
         with np.errstate(all="ignore"):
-            # bracketed bisection/Newton on H(t), as in the C# core
-            l, h = 0., (S*x).sum(); t = h/2
+            t = 0.
             for _i in range(200):
                 q = S*x/(t+S*g); H = q.sum()-1
                 if abs(H) < 1e-12: break
-                if H > 0: l = t
-                else: h = t
-                t = t + H/(q/(t+S*g)).sum()
-                if not l < t < h: t = (l+h)/2
+                t += H/(q/(t+S*g)).sum()
             ok[0] += good(S*x/(t+S*g))
+            m = S.argmax(); s = S/S[m]; D = lambda u: g*(s-1) + x[m]/u
+            u = x[m]
+            for _i in range(200):
+                G = (x*s/D(u)).sum()-1
+                if abs(G) < 1e-12 or not np.isfinite(G): break
+                u -= G/((x*s/D(u)**2).sum()*x[m]/u**2)
+            ok[1] += good(x*s/D(u))
+            u = brentq(lambda u: (x*s/D(u)).sum()-1, x[m]*(1-1e-12), min(1., x[m]/g), xtol=1e-15)
+            ok[2] += good(x*s/D(u))
             y = x.copy()
             for _i in range(200): y = fp(y)
-            ok[1] += good(y)
-            # plain Newton in y_i of the most permeable component (Shindo et al. 1985, Eq. 12), from y_i = x_i
-            m = S.argmax(); s = S/S[m]; u = x[m]
-            for _i in range(200):
-                D = g*(s-1) + x[m]/u; G = (x*s/D).sum()-1
-                if abs(G) < 1e-12 or not np.isfinite(G): break
-                u -= G/((x*s/D**2).sum()*x[m]/u**2)
-            ok[2] += good(x*s/(g*(s-1) + x[m]/u))
+            ok[3] += good(y)
     rows.append((lo, hi, N, *(100*ok/N)))
-write("local_solver_robustness.csv", "gamma_lo,gamma_hi,cases,bracketed_pct,fixed_point_pct,newton_reference_component_pct", rows)
+write("local_solver_robustness.csv", "gamma_lo,gamma_hi,cases,newton_t_pct,newton_reference_component_pct,bracketed_reference_component_pct,substitution_pct", rows)
